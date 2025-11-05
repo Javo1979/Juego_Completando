@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Alquimista de Cuadrados</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Poppins:wght@700&display=swap');
+
+        :root {
+            --primary-color: #2a0a4e; /* Deep Purple */
+            --secondary-color: #3e1c71;
+            --accent-color: #f8b400; /* Gold */
+            --highlight-color: #ecf0f1;
+            --text-color: #bdc3c7;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+        }
+
+        body {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            font-family: 'Roboto Mono', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .game-container {
+            background-color: var(--secondary-color);
+            border: 2px solid var(--accent-color);
+            border-radius: 12px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 700px;
+            box-shadow: 0 0 25px rgba(248, 180, 0, 0.2);
+            text-align: center;
+        }
+
+        h1 {
+            font-family: 'Poppins', sans-serif;
+            color: var(--accent-color);
+            font-size: 2.8rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 15px var(--accent-color);
+        }
+        
+        #info-display {
+            display: flex;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--highlight-color);
+            margin-bottom: 1.5rem;
+            padding: 0.5rem 1rem;
+            border: 1px solid #2a0a4e;
+            background-color: var(--primary-color);
+            border-radius: 4px;
+        }
+        
+        #mision-nombre {
+            color: var(--highlight-color);
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            font-weight: 700;
+            height: 30px;
+        }
+
+        #problema {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 1.5rem 0;
+            color: var(--highlight-color);
+        }
+        
+        .input-group {
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            font-size: 1.8rem;
+            color: var(--highlight-color);
+        }
+
+        input[type="text"] {
+            background-color: var(--primary-color);
+            border: 2px solid var(--accent-color);
+            color: var(--highlight-color);
+            font-family: 'Roboto Mono', monospace;
+            font-size: 1.5rem;
+            text-align: center;
+            border-radius: 4px;
+            width: 80px;
+            padding: 8px;
+            transition: all 0.2s ease-in-out;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            box-shadow: 0 0 8px var(--accent-color);
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: var(--primary-color);
+            border: none;
+            border-radius: 5px;
+            padding: 12px 24px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin: 0.5rem;
+        }
+
+        button:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 0 10px var(--accent-color);
+        }
+
+        #siguiente-btn {
+            display: none;
+            background-color: var(--highlight-color);
+        }
+        #reiniciar-btn { display: none; }
+        
+        #feedback {
+            margin-top: 1.5rem;
+            font-size: 1.1rem;
+            height: 30px;
+            font-weight: bold;
+        }
+
+        .feedback-correct { color: var(--success-color); }
+        .feedback-incorrect { color: var(--error-color); }
+        
+        .progress-bar-container {
+            width: 100%;
+            background-color: var(--primary-color);
+            border-radius: 5px;
+            margin-bottom: 1.5rem;
+            border: 1px solid #2a0a4e;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 20px;
+            background-color: var(--accent-color);
+            border-radius: 5px;
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>El Alquimista de Cuadrados</h1>
+
+        <div id="info-display">
+            <span id="score">Calificación: 0 / 10</span>
+        </div>
+        
+        <div class="progress-bar-container">
+            <div id="progress-bar"></div>
+        </div>
+        
+        <h3 id="mision-nombre"></h3>
+        <div id="problema"></div>
+        
+        <div id="input-area"></div>
+        
+        <div classs="controls">
+            <button id="verificar-btn">Transformar</button>
+            <button id="siguiente-btn">Siguiente Fórmula</button>
+            <button id="reiniciar-btn">Nueva Simulación</button>
+        </div>
+        <div id="feedback"></div>
+    </div>
+
+    <script>
+        const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+        const misiones = [
+            {
+                nombre: "Fórmula 1: b Positivo Par",
+                generator: () => {
+                    const b = 6;
+                    const c = 5;
+                    const k = 3;
+                    const d = -c + k*k;
+                    return {
+                        problema: `x² + ${b}x + ${c} = 0`,
+                        inputHTML: `<div class="input-group">(x + <input type="text" id="k-val">)² = <input type="text" id="d-val"></div>`,
+                        verificar: () => {
+                            const kUser = parseInt(document.getElementById('k-val').value);
+                            const dUser = parseInt(document.getElementById('d-val').value);
+                            return kUser === k && dUser === d;
+                        }
+                    };
+                }
+            },
+            {
+                nombre: "Fórmula 2: b Negativo Par",
+                generator: () => {
+                    const b = -8;
+                    const c = 10;
+                    const k = -4;
+                    const d = -c + k*k;
+                    return {
+                        problema: `x² ${b}x + ${c} = 0`,
+                        inputHTML: `<div class="input-group">(x <input type="text" id="k-val">)² = <input type="text" id="d-val"></div>`,
+                        verificar: () => {
+                            const kUser = parseInt(document.getElementById('k-val').value);
+                            const dUser = parseInt(document.getElementById('d-val').value);
+                            return kUser === k && dUser === d;
+                        }
+                    };
+                }
+            },
+            {
+                nombre: "Fórmula 3: El Paso Clave (El Número Mágico)",
+                generator: () => {
+                    const b = 10;
+                    const c = 20;
+                    const magicNum = (b/2)*(b/2); // 25
+                    return {
+                        problema: `Para la ecuación x² + ${b}x = -${c}, ¿qué número "mágico" (b/2)² debes sumar a ambos lados?`,
+                        inputHTML: `<div class="input-group">Número Mágico: <input type="text" id="magic-val"></div>`,
+                        verificar: () => {
+                            const magicUser = parseInt(document.getElementById('magic-val').value);
+                            return magicUser === magicNum;
+                        }
+                    };
+                }
+            },
+            {
+                nombre: "Fórmula 4: Constante Negativa",
+                generator: () => {
+                    const b = 2;
+                    const c = -3;
+                    const k = 1;
+                    const d = -c + k*k;
+                    return {
+                        problema: `x² + ${b}x ${c} = 0`,
+                        inputHTML: `<div class="input-group">(x + <input type="text" id="k-val">)² = <input type="text" id="d-val"></div>`,
+                        verificar: () => {
+                            const kUser = parseInt(document.getElementById('k-val').value);
+                            const dUser = parseInt(document.getElementById('d-val').value);
+                            return kUser === k && dUser === d;
+                        }
+                    };
+                }
+            },
+            {
+                nombre: "Fórmula 5: El Paso Clave (b Negativo)",
+                generator: () => {
+                    const b = -4;
+                    const c = 1;
+                     const magicNum = (b/2)*(b/2); // 4
+                    return {
+                        problema: `Para la ecuación x² ${b}x = -${c}, ¿qué número "mágico" (b/2)² debes sumar a ambos lados?`,
+                        inputHTML: `<div class="input-group">Número Mágico: <input type="text" id="magic-val"></div>`,
+                        verificar: () => {
+                            const magicUser = parseInt(document.getElementById('magic-val').value);
+                            return magicUser === magicNum;
+                        }
+                    };
+                }
+            }
+        ];
+
+        let misionActual = 0;
+        let misionData = {};
+        let puntuacion = 0;
+        
+        const misionNombreDisplay = document.getElementById('mision-nombre');
+        const problemaDiv = document.getElementById('problema');
+        const inputArea = document.getElementById('input-area');
+        const feedbackDiv = document.getElementById('feedback');
+        const verificarBtn = document.getElementById('verificar-btn');
+        const siguienteBtn = document.getElementById('siguiente-btn');
+        const reiniciarBtn = document.getElementById('reiniciar-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const scoreDisplay = document.getElementById('score');
+
+        function updateInfoDisplay() {
+            scoreDisplay.textContent = `Calificación: ${puntuacion} / 10`;
+        }
+
+        function updateProgressBar() {
+            const progress = (misionActual / misiones.length) * 100;
+            progressBar.style.width = `${progress}%`;
+        }
+
+        function cargarMision(index) {
+            const mision = misiones[index];
+            misionData = mision.generator();
+            
+            misionNombreDisplay.textContent = mision.nombre;
+            problemaDiv.innerHTML = misionData.problema.replace(/\+ -/g, '- ').replace(/(\d)x/g, '$1x');
+            
+            inputArea.innerHTML = misionData.inputHTML;
+            
+            feedbackDiv.textContent = 'Introduce los valores para transmutar la fórmula.';
+            feedbackDiv.className = '';
+            
+            verificarBtn.style.display = 'inline-block';
+            verificarBtn.disabled = false;
+            siguienteBtn.style.display = 'none';
+            reiniciarBtn.style.display = 'none';
+
+            updateProgressBar();
+            updateInfoDisplay();
+        }
+        
+        function verificarRespuesta() {
+            const esCorrecto = misionData.verificar();
+            
+            if (esCorrecto) {
+                puntuacion += 2;
+                feedbackDiv.textContent = '¡Transmutación Perfecta!';
+                feedbackDiv.className = 'feedback-correct';
+            } else {
+                feedbackDiv.textContent = '¡Fórmula inestable! Revisa tus cálculos.';
+                feedbackDiv.className = 'feedback-incorrect';
+            }
+            
+            verificarBtn.disabled = true;
+            inputArea.querySelectorAll('input').forEach(el => el.disabled = true);
+            
+            if (misionActual < misiones.length - 1) {
+                siguienteBtn.style.display = 'inline-block';
+            } else {
+                setTimeout(() => {
+                    misionNombreDisplay.textContent = "¡Simulación Completada!";
+                    problemaDiv.innerHTML = `Calificación Final: ${puntuacion} / 10. ¡Eres un maestro/a alquimista!`;
+                    inputArea.innerHTML = '';
+                    verificarBtn.style.display = 'none';
+                    reiniciarBtn.style.display = 'inline-block';
+                    misionActual++;
+                    updateProgressBar();
+                }, 1500);
+            }
+            updateInfoDisplay();
+        }
+        
+        verificarBtn.addEventListener('click', verificarRespuesta);
+
+        inputArea.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+                verificarBtn.click();
+            }
+        });
+
+        siguienteBtn.addEventListener('click', () => {
+            misionActual++;
+            if (misionActual < misiones.length) {
+                cargarMision(misionActual);
+            }
+        });
+
+        reiniciarBtn.addEventListener('click', () => {
+            misionActual = 0;
+            puntuacion = 0;
+            cargarMision(misionActual);
+        });
+
+        window.onload = () => {
+            cargarMision(misionActual);
+        };
+    </script>
+</body>
+</html>
